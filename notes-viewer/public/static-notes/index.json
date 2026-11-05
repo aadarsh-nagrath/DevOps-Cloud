@@ -1514,14 +1514,14 @@
   {
     "name": "Index.md",
     "path": "Index.md",
-    "size": 51414,
-    "mtime": "2026-11-05T11:12:34.953Z"
+    "size": 51640,
+    "mtime": "2026-11-05T11:23:55.238Z"
   },
   {
     "name": "01-linux-and-scripting-qna.md",
     "path": "Interview Questions/01-linux-and-scripting-qna.md",
-    "size": 46008,
-    "mtime": "2026-09-05T08:48:53.948Z"
+    "size": 46092,
+    "mtime": "2026-11-05T11:23:55.239Z"
   },
   {
     "name": "02-git-version-control-qna.md",
@@ -2164,6 +2164,12 @@
     "path": "Scripting/linux-permissions.md",
     "size": 7543,
     "mtime": "2026-10-18T11:40:09.640Z"
+  },
+  {
+    "name": "namespaces-and-cgroups.md",
+    "path": "Scripting/namespaces-and-cgroups.md",
+    "size": 23522,
+    "mtime": "2026-11-05T11:23:49.615Z"
   },
   {
     "name": "processes-and-performance.md",

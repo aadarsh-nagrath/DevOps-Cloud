@@ -310,6 +310,7 @@ Welcome to the centralized index of all notes in this repository. Click any link
 | [Shell Scripting for DevOps](Scripting/shell-scripting-devops.md) | Automation scripts, real DevOps use cases |
 | [Linux Commands](Scripting/linux-cmds.md) | Essential Linux CLI commands reference, disk usage (`df -h`, `df -i`, `du`) and safe cleanup |
 | [Processes, Threads & Performance](Scripting/processes-and-performance.md) | Process vs thread, process states, reading `top`/`htop`, `free`, slow-server troubleshooting order |
+| [Namespaces & cgroups](Scripting/namespaces-and-cgroups.md) | Namespace types, `unshare`/`nsenter`/`ip netns`, cgroup v2 files, systemd slices, Docker/K8s limit mapping, CPU throttling & OOM, build-a-container-by-hand lab |
 | [Linux Permissions](Scripting/linux-permissions.md) | chmod, chown, ACLs, umask explained |
 | [grep in Depth](Scripting/grep-mastery.md) | Beginner → master: regex engines, PCRE lookarounds, script-safe exit codes, secret scanning + exercises |
 | [sed in Depth](Scripting/sed-mastery.md) | Beginner → master: addresses, hold space, N/P/D, labels, idempotent config edits + exercises |
