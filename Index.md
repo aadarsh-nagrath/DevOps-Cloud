@@ -55,6 +55,8 @@ Welcome to the centralized index of all notes in this repository. Click any link
 | [K8s Health Checks & Mid-Level DevOps/SRE Round-Up Q&A](Interview%20Questions/43-k8s-health-checks-mid-level-sre-qna.md) | Probes vs DB connectivity, slow dependencies, all Pods NotReady, mid-level K8s gap-fill, rapid-fire revision, topic map |
 | [Senior Platform Design & Production Scenarios Q&A](Interview%20Questions/44-senior-platform-design-scenarios-qna.md) | Multi-region K8s, intermittent 503s, stateful migration, GitOps for 20+ teams, large Terraform state, runtime security, self-healing platform, service-to-service authentication, core fundamentals index |
 | [Helm Fundamentals Q&A](Interview%20Questions/45-helm-fundamentals-qna.md) | What/why Helm, repositories (HTTP & OCI), built-in objects, values & overrides, install vs upgrade, list/uninstall releases, `helm lint` |
+| [ECS, Pods, Cloud & Senior Systems Gap-Fill Q&A](Interview%20Questions/46-ecs-pods-cloud-senior-scenarios-gap-fill-qna.md) | Glossary, ECS/Fargate/Lambda, Pod states, HPA metrics, Istio single-LB flow, AZ failures, networking & Terraform senior scenarios |
+| [Retail, Trading, Policy-as-Code & FinOps Rounds Q&A](Interview%20Questions/47-retail-trading-policy-finops-rounds-qna.md) | Holiday peak & omnichannel inventory, market-open spike design, Kyverno/Gatekeeper rollout & security RCA, cloud cost reduction |
 
 ---
 

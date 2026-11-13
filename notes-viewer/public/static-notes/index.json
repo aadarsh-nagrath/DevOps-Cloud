@@ -1514,8 +1514,8 @@
   {
     "name": "Index.md",
     "path": "Index.md",
-    "size": 51640,
-    "mtime": "2026-11-05T11:23:55.238Z"
+    "size": 52156,
+    "mtime": "2026-11-13T08:51:40.415Z"
   },
   {
     "name": "01-linux-and-scripting-qna.md",
@@ -1794,10 +1794,22 @@
     "mtime": "2026-11-05T09:55:19.380Z"
   },
   {
+    "name": "46-ecs-pods-cloud-senior-scenarios-gap-fill-qna.md",
+    "path": "Interview Questions/46-ecs-pods-cloud-senior-scenarios-gap-fill-qna.md",
+    "size": 129076,
+    "mtime": "2026-11-13T08:51:24.743Z"
+  },
+  {
+    "name": "47-retail-trading-policy-finops-rounds-qna.md",
+    "path": "Interview Questions/47-retail-trading-policy-finops-rounds-qna.md",
+    "size": 85068,
+    "mtime": "2026-11-13T08:51:24.745Z"
+  },
+  {
     "name": "README.md",
     "path": "Interview Questions/README.md",
-    "size": 31477,
-    "mtime": "2026-11-05T11:12:34.955Z"
+    "size": 33090,
+    "mtime": "2026-11-13T08:51:40.414Z"
   },
   {
     "name": "K-pods.md",
