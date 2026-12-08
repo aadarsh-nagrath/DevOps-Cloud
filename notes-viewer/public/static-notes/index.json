@@ -848,8 +848,8 @@
   {
     "name": "aws-networking.md",
     "path": "Cloud/AWS/aws-networking.md",
-    "size": 9725,
-    "mtime": "2026-11-05T11:12:34.950Z"
+    "size": 21250,
+    "mtime": "2026-12-08T05:57:35.487Z"
   },
   {
     "name": "aws-storage.md",
@@ -938,8 +938,8 @@
   {
     "name": "06-cloud-migration.md",
     "path": "Cloud/Fundamentals/06-cloud-migration.md",
-    "size": 5185,
-    "mtime": "2026-10-18T11:40:09.711Z"
+    "size": 17239,
+    "mtime": "2026-12-08T05:58:22.932Z"
   },
   {
     "name": "07-cloud-observability.md",
@@ -1514,8 +1514,8 @@
   {
     "name": "Index.md",
     "path": "Index.md",
-    "size": 52426,
-    "mtime": "2026-11-17T10:40:48.102Z"
+    "size": 52820,
+    "mtime": "2026-12-08T06:07:12.727Z"
   },
   {
     "name": "01-linux-and-scripting-qna.md",
@@ -1812,10 +1812,16 @@
     "mtime": "2026-11-17T10:40:40.564Z"
   },
   {
+    "name": "49-netflix-k8s-troubleshooting-storage-observability-qna.md",
+    "path": "Interview Questions/49-netflix-k8s-troubleshooting-storage-observability-qna.md",
+    "size": 133541,
+    "mtime": "2026-12-08T06:06:48.778Z"
+  },
+  {
     "name": "README.md",
     "path": "Interview Questions/README.md",
-    "size": 33732,
-    "mtime": "2026-11-17T10:40:48.101Z"
+    "size": 35325,
+    "mtime": "2026-12-08T06:07:12.729Z"
   },
   {
     "name": "K-pods.md",
@@ -1826,8 +1832,8 @@
   {
     "name": "README.md",
     "path": "Kubernetes/README.md",
-    "size": 7265,
-    "mtime": "2026-11-05T11:12:34.956Z"
+    "size": 7468,
+    "mtime": "2026-12-08T06:07:12.730Z"
   },
   {
     "name": "01-services-endpoints-ports.md",
@@ -1960,6 +1966,12 @@
     "path": "Kubernetes/networking/kubernetes-networking-deep-dive.md",
     "size": 54176,
     "mtime": "2026-11-05T11:12:34.958Z"
+  },
+  {
+    "name": "resource-quota-and-limitrange.md",
+    "path": "Kubernetes/resource-quota-and-limitrange.md",
+    "size": 9950,
+    "mtime": "2026-12-08T05:56:37.683Z"
   },
   {
     "name": "cloud-load-balancers.md",

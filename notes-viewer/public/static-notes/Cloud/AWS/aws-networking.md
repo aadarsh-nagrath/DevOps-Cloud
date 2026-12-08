@@ -28,6 +28,36 @@ VPC 10.0.0.0/16
 ```
 Plan CIDRs to avoid overlap with on-prem and other VPCs (needed for peering/TGW). For EKS give large subnets (pods take VPC IPs) or use prefix delegation / secondary CIDRs.
 
+### IGW vs NAT Gateway vs Egress-Only IGW: IPv4 and IPv6
+| Component | IPv4 | IPv6 | Direction |
+|---|---|---|---|
+| **Internet Gateway (IGW)** | ✅ Yes | ✅ Yes | Inbound + outbound (for resources with public IPv4 / any IPv6 address) |
+| **NAT Gateway** | ✅ Yes | ❌ No (plain IPv6 egress)* | Outbound only, for private IPv4 subnets |
+| **Egress-Only IGW (EIGW)** | ❌ No | ✅ Yes | Outbound only, the IPv6 "NAT gateway" equivalent |
+
+\* NAT Gateway does support **NAT64** (IPv6-only workloads reaching IPv4-only destinations, with DNS64 on the subnet). That's translation, not general IPv6 egress, so the interview answer stays "NAT GW is for IPv4".
+
+**Why IPv6 needs a different gateway:** IPv6 addresses in AWS are **globally unique and public**. There's nothing to translate, so NAT doesn't apply. If you route `::/0 → IGW`, the instance is reachable from the internet (SGs permitting). The EIGW is **stateful**: it lets outbound IPv6 connections out and their replies back in, but drops connections **initiated from the internet**.
+
+```
+IPv4:  Private EC2 (10.0.10.5) → NAT Gateway (public subnet, EIP) → IGW → Internet
+IPv6:  Private EC2 (2600:1f18::5) → Egress-Only IGW → Internet
+```
+Route table of a private, dual-stack subnet:
+
+| Destination | Target |
+|---|---|
+| `10.0.0.0/16` | local |
+| `2600:1f18:abcd::/56` | local |
+| `0.0.0.0/0` | `nat-0abc…` (NAT Gateway) |
+| `::/0` | `eigw-0def…` (Egress-Only IGW) |
+
+Interview points:
+- EIGW is **free** (you pay normal data transfer). NAT GW costs per hour + per GB processed, so dual-stack egress over IPv6 can cut NAT bills.
+- EIGW is **VPC-level and HA** (like the IGW); NAT GW is **AZ-scoped** (one per AZ).
+- Common trap: someone adds `::/0 → igw` to a "private" subnet and the instances become reachable over IPv6. Private + IPv6 must mean `::/0 → eigw`.
+- Security groups still apply; the EIGW only controls *who can initiate*.
+
 ## 2. Security Groups vs NACLs
 
 ```mermaid
@@ -50,9 +80,184 @@ flowchart LR
 Use SGs as the main control; NACLs for coarse subnet-level blocks (e.g. deny a malicious CIDR).
 
 ## 3. Private access to AWS services: VPC endpoints
-- **Gateway endpoints** (S3, DynamoDB): route-table targets, **free**.
-- **Interface endpoints (PrivateLink)**: ENIs with private IPs for most services (ECR, STS, SSM, Secrets Manager, KMS, CloudWatch…); hourly + per GB; private DNS.
-- **Endpoint policies** restrict what can be accessed through them (data perimeter). Saves NAT costs and keeps traffic off the internet.
+
+> **One-liner for interviews:** a VPC endpoint gives a VPC **private connectivity to AWS services** without traffic going through an IGW, a NAT Gateway or the public internet. Think of it as a private door from your VPC straight into the AWS service.
+
+### 3.1 The problem: without an endpoint
+An EC2 instance in a **private subnet** needs a file from S3:
+
+```mermaid
+flowchart LR
+  subgraph VPC
+    EC2[Private EC2<br/>10.0.10.5] -->|0.0.0.0/0| NAT[NAT Gateway<br/>public subnet]
+    NAT --> IGW[Internet Gateway]
+  end
+  IGW -->|public S3 endpoint| S3[(Amazon S3)]
+```
+- Every byte goes through the **NAT Gateway**: you pay per hour **and per GB processed**. Pulling container images or backups from S3 through NAT is one of the most common surprise lines on an AWS bill.
+- Traffic leaves via the internet path to a public service endpoint.
+- No NAT (an isolated subnet) means **no access at all** to S3, ECR, SSM and the rest.
+
+### 3.2 With an endpoint
+```mermaid
+flowchart LR
+  subgraph VPC
+    EC2[Private EC2] -->|S3 prefix list route| GWE[S3 Gateway Endpoint]
+    EC2 -->|DNS → 10.0.10.37| ENI[Interface Endpoint ENI<br/>Secrets Manager]
+  end
+  GWE --> S3[(Amazon S3)]
+  ENI -->|AWS PrivateLink| SM[(Secrets Manager)]
+```
+The EC2 instance reaches S3 and Secrets Manager privately. No NAT is involved for that traffic, and it stays on the AWS network.
+
+### 3.3 Two types (the part to remember)
+
+#### A. Gateway endpoint: route table entry, free
+- Services: **only Amazon S3 and DynamoDB.**
+- How: adds a route to the subnet route tables you choose. Destination is the service's **managed prefix list** (`pl-xxxx`, the service's public IP ranges in that region); target is the endpoint (`vpce-xxxx`).
+
+| Destination | Target |
+|---|---|
+| `10.0.0.0/16` | local |
+| `0.0.0.0/0` | NAT Gateway |
+| `pl-63a5400a` (com.amazonaws.us-east-1.s3) | `vpce-0abc…` (Gateway Endpoint) |
+
+The prefix-list route is **more specific** than `0.0.0.0/0`, so longest-prefix match sends S3 traffic to the endpoint and everything else still goes to the NAT.
+- No ENI, no private IP, no DNS change. The instance still resolves the normal public S3 name; the **route table** does the redirect.
+- **Same region only.** A gateway endpoint can't reach a bucket in another region, and it can't be used from on-prem over VPN/Direct Connect or from a peered VPC (routes to it aren't transitive).
+- Cost: **free**.
+
+> Remember: **Gateway endpoint = route table entry.**
+
+#### B. Interface endpoint (AWS PrivateLink): ENI + private IP, paid
+- Services: **most other AWS services**: ECR (`ecr.api`, `ecr.dkr`), STS, SSM (`ssm`, `ssmmessages`, `ec2messages`), Secrets Manager, KMS, CloudWatch Logs/Monitoring, SQS, SNS, EKS, Lambda, API Gateway (private APIs)… plus S3 also supports interface endpoints. It also works for **your own or SaaS services** exposed as endpoint services behind an NLB.
+- How: creates an **ENI with a private IP in each subnet/AZ you pick**. With **private DNS enabled**, the service's normal hostname (`secretsmanager.us-east-1.amazonaws.com`) resolves inside the VPC to that private IP, so **SDKs and CLIs work unchanged**.
+
+```bash
+# from an instance in the VPC, after enabling private DNS
+$ dig +short secretsmanager.us-east-1.amazonaws.com
+10.0.10.37
+10.0.11.52
+```
+- Steps: create the endpoint → pick subnets (one per AZ for HA) → attach a **security group** that allows **TCP 443 from your workloads' SG/CIDR** → enable private DNS (needs VPC `enableDnsSupport` + `enableDnsHostnames`).
+- **Works from on-prem and peered/TGW-connected VPCs** because it's just an IP in your VPC. That's why central "shared endpoint" VPCs exist (hub VPC hosts the endpoints, spokes resolve to them via Route 53 Resolver rules / private hosted zones).
+- Cost: **per hour per AZ + per GB processed** (cheaper per GB than NAT, but 10 services × 3 AZs adds up, so only create the ones you need).
+
+> Remember: **Interface endpoint = ENI + private IP (+ private DNS).**
+
+#### Comparison
+| Feature | Gateway endpoint | Interface endpoint |
+|---|---|---|
+| Services | S3, DynamoDB | Most AWS services (+ S3), your own/SaaS via PrivateLink |
+| Mechanism | Route table entry (prefix list) | ENI in your subnets |
+| Private IP | No | Yes, one per AZ |
+| DNS | Unchanged (public name, routed privately) | Private DNS resolves service name → ENI IP |
+| Access control | Endpoint policy + route tables | Endpoint policy + **security groups** |
+| Reachable from on-prem / peered VPC | ❌ No | ✅ Yes |
+| Cross-region | ❌ No | ✅ Yes (cross-region PrivateLink for supported services) |
+| Pricing | **Free** | Hourly per AZ + per GB |
+
+**S3 has both. Which one?** Use the **gateway** endpoint for traffic from inside the VPC (free). Add an **interface** endpoint for S3 only when on-prem or other networks must reach S3 privately. With both present, in-VPC clients keep using the gateway path unless you point them at the interface endpoint's DNS name.
+
+### 3.4 Endpoint policies
+By default an endpoint allows **full access** to the service, limited only by the normal IAM, bucket and organization policies. An **endpoint policy** (a resource policy on the endpoint) narrows what may pass **through that endpoint**.
+
+Allow only reads from one company bucket through this endpoint:
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": "*",
+      "Action": ["s3:GetObject", "s3:ListBucket"],
+      "Resource": [
+        "arn:aws:s3:::my-company-bucket",
+        "arn:aws:s3:::my-company-bucket/*"
+      ]
+    }
+  ]
+}
+```
+- **An endpoint policy doesn't grant permissions by itself.** A request must be allowed by the endpoint policy **and** IAM **and** the bucket policy (and not denied by an SCP). It's a filter, not a grant.
+- This stops **data exfiltration**: a compromised instance with valid credentials can't copy data to an *attacker's* bucket through your endpoint.
+- The other half of the **data perimeter** is the bucket side: lock the bucket to your endpoint/VPC:
+```json
+{
+  "Effect": "Deny",
+  "Principal": "*",
+  "Action": "s3:*",
+  "Resource": ["arn:aws:s3:::my-company-bucket", "arn:aws:s3:::my-company-bucket/*"],
+  "Condition": { "StringNotEquals": { "aws:SourceVpce": "vpce-0abc123" } }
+}
+```
+(Use `aws:SourceVpc` for "any endpoint in this VPC"; be careful, since this also locks out the console and CI unless you add exceptions.)
+
+### 3.5 Terraform
+```hcl
+# Gateway endpoint for S3 (free) — attach to private route tables
+resource "aws_vpc_endpoint" "s3" {
+  vpc_id            = aws_vpc.main.id
+  service_name      = "com.amazonaws.${var.region}.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = aws_route_table.private[*].id
+  policy            = data.aws_iam_policy_document.s3_endpoint.json
+}
+
+# Interface endpoints for the rest
+locals {
+  interface_services = ["ecr.api", "ecr.dkr", "sts", "secretsmanager", "logs", "ssm", "ssmmessages", "ec2messages"]
+}
+
+resource "aws_security_group" "endpoints" {
+  vpc_id = aws_vpc.main.id
+  ingress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = [aws_vpc.main.cidr_block]
+  }
+}
+
+resource "aws_vpc_endpoint" "interface" {
+  for_each            = toset(local.interface_services)
+  vpc_id              = aws_vpc.main.id
+  service_name        = "com.amazonaws.${var.region}.${each.key}"
+  vpc_endpoint_type   = "Interface"
+  subnet_ids          = aws_subnet.private[*].id   # one per AZ
+  security_group_ids  = [aws_security_group.endpoints.id]
+  private_dns_enabled = true
+}
+```
+
+### 3.6 Interview scenario: ECR, S3 and Secrets Manager from a private subnet without NAT
+**Q: EC2 (or EKS nodes) in a private subnet need ECR, S3 and Secrets Manager. How do you avoid NAT Gateway costs?**
+
+| Need | Endpoint | Why |
+|---|---|---|
+| S3 | **Gateway** endpoint | Free; route-table based |
+| ECR API calls (auth, manifests) | **Interface** `ecr.api` | `docker login` / `GetAuthorizationToken` |
+| ECR image pulls | **Interface** `ecr.dkr` | Docker registry protocol |
+| ECR image **layers** | **S3 gateway** endpoint | ECR stores layers in S3. Forget this and pulls hang on the first layer |
+| Secrets Manager | **Interface** `secretsmanager` | |
+| (often also) STS, CloudWatch Logs, SSM | Interface `sts`, `logs`, `ssm`/`ssmmessages`/`ec2messages` | IRSA/Pod Identity token exchange, log shipping, Session Manager without bastion/NAT |
+
+Then: enable **private DNS**, give the interface endpoints a **SG allowing 443 from the workloads**, deploy them in **every AZ** you run in, and attach **endpoint policies** (e.g. only your account's ECR repos and buckets). Result: AWS-service traffic stays private and stops costing NAT data-processing fees. Keep NAT only if workloads still need the real internet (third-party APIs, OS package mirrors), or remove it entirely for truly isolated subnets.
+
+**Troubleshooting checklist when "it still goes through NAT / times out":**
+1. Interface endpoint: is private DNS on? Run `dig` on the service hostname. A public IP in the answer means private DNS isn't working (DNS settings off, or a custom DNS server not forwarding to the VPC resolver).
+2. Endpoint SG: does it allow 443 **from the client**? (The client's SG egress must allow it too.)
+3. Gateway endpoint: is it associated with **the route table of the client's subnet**?
+4. Endpoint policy, bucket policy (`aws:SourceVpce`) or SCP denying the call?
+5. Bucket in **another region**? The gateway endpoint won't help, so traffic falls back to NAT.
+6. NACLs: the S3 prefix list ranges and ephemeral return ports must be allowed.
+
+### 3.7 Memory trick
+```
+Gateway Endpoint   →  S3 + DynamoDB      →  Route table      →  Free
+Interface Endpoint →  Most AWS services  →  ENI + Private IP →  Paid (per hour per AZ + per GB)
+```
+Related: **PrivateLink endpoint services** (expose *your* service to other VPCs) are in §4 below; deeper Q&A in [AWS Networking Deep Dive](../../Interview%20Questions/36-aws-networking-deep-dive-qna.md).
 
 ## 4. Connecting VPCs
 

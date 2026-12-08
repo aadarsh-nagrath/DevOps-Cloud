@@ -14,6 +14,7 @@ Every Kubernetes note in this repo, in the order to study them. The deep dives (
 | 5 | [Pod Lifecycle, Probes & Resources](./deep-dive/03-pod-lifecycle-probes-resources.md) | Phases, probes, requests/limits, QoS, graceful shutdown |
 | 6 | [ConfigMaps, Secrets & Storage](./deep-dive/04-storage-config-secrets.md) | Config injection, PV/PVC/StorageClass |
 | 7 | [Workloads, Rollouts & Scheduling basics](./deep-dive/05-workloads-rollouts-scheduling.md) | Deployments, StatefulSets, DaemonSets, Jobs, HPA, affinity, PDB |
+| 7a | [ResourceQuota & LimitRange](./resource-quota-and-limitrange.md) | Namespace budgets, per-container defaults, quota arithmetic, gotchas (FailedCreate on the ReplicaSet), commands, interview Q&A |
 
 ### Stage 2: Networking
 | # | Note | Covers |

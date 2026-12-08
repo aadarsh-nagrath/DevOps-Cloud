@@ -58,6 +58,7 @@ Welcome to the centralized index of all notes in this repository. Click any link
 | [ECS, Pods, Cloud & Senior Systems Gap-Fill Q&A](Interview%20Questions/46-ecs-pods-cloud-senior-scenarios-gap-fill-qna.md) | Glossary, ECS/Fargate/Lambda, Pod states, HPA metrics, Istio single-LB flow, AZ failures, networking & Terraform senior scenarios |
 | [Retail, Trading, Policy-as-Code & FinOps Rounds Q&A](Interview%20Questions/47-retail-trading-policy-finops-rounds-qna.md) | Holiday peak & omnichannel inventory, market-open spike design, Kyverno/Gatekeeper rollout & security RCA, cloud cost reduction |
 | [Two-Round Project Deep Dive & Payments Q&A](Interview%20Questions/48-two-round-project-deep-dive-payments-qna.md) | K8s upgrade prerequisites, project VPC & CI/CD security tools, microservices pipeline & prod VPC Terraform, TFLint/Checkov, safe payment deployments |
+| [Netflix-Style Loop, K8s Troubleshooting, Storage & Observability Q&A](Interview%20Questions/49-netflix-k8s-troubleshooting-storage-observability-qna.md) | Region-loss design, fast playback, canaries, graceful degradation, K8s Pod/Service/Ingress triage, PV/PVC/StorageClass, metrics pipelines, cardinality, eBPF, Kafka lag, OpenShift SCCs, VPC endpoints, cross-cloud DB migration with CDC |
 
 ---
 
